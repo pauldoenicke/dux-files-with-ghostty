@@ -4,7 +4,7 @@ Dux Files is an open-source, MIT-licensed standalone file manager for linux. It 
 
 ## Repo Structure
 
-Two apps that operate together, plus a `dux-qml-common` submodule holding the shared QML widget library used across the Dux suite (symlinked in as `quickshell/DCommon`), and a `dux-qt-base` submodule, the quickshell runtime fork.
+Two apps that operate together, plus a `dux-qml-common` submodule holding the shared QML widget library used across the Dux suite (symlinked in as `quickshell/DCommon`), and `dux-qt-base`, the quickshell runtime fork, kept as a git subtree (`distro/arch/update.sh` pulls upstream into it).
 
 ### 1- core
 
