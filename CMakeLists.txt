@@ -87,6 +87,7 @@ boption(SERVICE_UPOWER "UPower" ${UNIX_DESKTOP})
 boption(SERVICE_NOTIFICATIONS "Notifications" ${UNIX_DESKTOP})
 boption(BLUETOOTH "Bluetooth" ${UNIX_DESKTOP})
 boption(NETWORK "Network" ${UNIX_DESKTOP})
+boption(TERMINAL "Terminal (libghostty-vt, needs zig)" OFF)
 
 include(cmake/util.cmake)
 

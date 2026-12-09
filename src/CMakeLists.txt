@@ -97,3 +97,7 @@ endif()
 if (NETWORK)
 	add_subdirectory(network)
 endif()
+
+if (TERMINAL)
+	add_subdirectory(terminal)
+endif()
