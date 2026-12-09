@@ -214,6 +214,9 @@ QtObject {
         case "previewExpand":
             mainWindow.preview.present(mainWindow.previewTarget);
             return;
+        case "toggleTerminal":
+            mainWindow.toggleTerminal();
+            return;
         case "zoomIn":
             activePane.body.zoomBy(1);
             return;

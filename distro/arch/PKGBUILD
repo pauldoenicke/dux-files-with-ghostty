@@ -1,0 +1,69 @@
+pkgname=dux-files-ghostty-git
+_pkgname=dux-files
+_binname=dfiles
+_appid=dev.duxlabs.files
+_portalservice=org.freedesktop.impl.portal.desktop.dfiles.service
+pkgver=0
+pkgrel=1
+pkgdesc='Dux Files with the integrated Ghostty terminal panel (git)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/pauldoenicke/dux-files-with-ghostty'
+license=('MIT' 'LGPL-3.0-only')
+depends=(cpptrace gcc-libs glib2 libdrm libglvnd libpipewire libxcb libxkbcommon mesa pam polkit
+         qt6-base qt6-declarative qt6-wayland wayland)
+makedepends=(git 'go>=2:1.27' cmake ninja pkgconf zig cli11 qt6-shadertools spirv-tools vulkan-headers wayland-protocols)
+optdepends=('qt6-svg: svg images and icons'
+            'bubblewrap: run external thumbnailers in a sandbox'
+            'ffmpegthumbnailer: video thumbnails'
+            'poppler: pdf thumbnails'
+            'qt6-webengine: pdf previews'
+            'gvfs: network shares and the trash on removable drives'
+            'udisks2: the devices sidebar'
+            'xdg-desktop-portal: use dfiles as the file chooser')
+provides=("$_binname=$pkgver" "$_pkgname=$pkgver")
+conflicts=("$_binname" "$_pkgname" 'dux-files-bin' 'dux-files-git')
+options=('!debug')
+source=("$pkgname::git+$url.git#branch=master")
+sha256sums=('SKIP')
+
+prepare() {
+	cd "$pkgname"
+	git submodule sync
+	git submodule update --init --recursive
+}
+
+pkgver() {
+	cd "$pkgname"
+	git describe --tags --long | sed 's/^v//; s/\([^-]*-g\)/r\1/; s/-/./g'
+}
+
+build() {
+	cd "$pkgname/core"
+	export CGO_ENABLED=0 GOTOOLCHAIN=local
+	export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+	export GOMODCACHE="$srcdir/gomodcache"
+	export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-cache"
+	make all QTBASE=1 TERMINAL=ON
+}
+
+package() {
+	cd "$pkgname"
+	install -Dm755 "core/bin/$_binname" "$pkgdir/usr/bin/$_binname"
+
+	install -Dm644 "core/bin/completions/$_binname"      "$pkgdir/usr/share/bash-completion/completions/$_binname"
+	install -Dm644 "core/bin/completions/_$_binname"     "$pkgdir/usr/share/zsh/site-functions/_$_binname"
+	install -Dm644 "core/bin/completions/$_binname.fish" "$pkgdir/usr/share/fish/vendor_completions.d/$_binname.fish"
+
+	install -Dm644 "assets/$_appid.svg"          "$pkgdir/usr/share/icons/hicolor/scalable/apps/$_appid.svg"
+	install -Dm644 "assets/$_appid.desktop"      "$pkgdir/usr/share/applications/$_appid.desktop"
+	install -Dm644 "assets/$_appid.metainfo.xml" "$pkgdir/usr/share/metainfo/$_appid.metainfo.xml"
+	install -Dm644 "assets/$_appid.policy"       "$pkgdir/usr/share/polkit-1/actions/$_appid.policy"
+
+	install -Dm644 "assets/dbus/$_appid.FileManager1.service" "$pkgdir/usr/share/dbus-1/services/$_appid.FileManager1.service"
+	install -Dm644 "assets/dbus/$_portalservice"              "$pkgdir/usr/share/dbus-1/services/$_portalservice"
+	install -Dm644 "assets/portal/$_binname.portal"           "$pkgdir/usr/share/xdg-desktop-portal/portals/$_binname.portal"
+	install -Dm644 "assets/systemd/$_binname.service"         "$pkgdir/usr/lib/systemd/user/$_binname.service"
+
+	install -Dm644 LICENSE   "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

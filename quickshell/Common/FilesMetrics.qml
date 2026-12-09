@@ -48,6 +48,9 @@ Singleton {
     readonly property real splitterWidth: FileBrowserMetrics.splitterWidth
     readonly property real splitterHandleHeight: FileBrowserMetrics.splitterHandleHeight
     readonly property real minimumPaneFraction: 0.2
+    readonly property real terminalDefaultShare: 0.35
+    readonly property real terminalMaxShare: 0.8
+    readonly property real terminalMinHeight: topbarControlSize * 3
 
     readonly property real tabHeight: Theme.buttonHeightS
     readonly property real tabBandHeight: tabHeight + contentSpacing * 2

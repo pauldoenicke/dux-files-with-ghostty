@@ -26,6 +26,9 @@ FloatingWindow {
     property bool showHidden: SessionData.lastUsed("showHidden", SettingsData.showHidden)
     property bool previewOpen: SessionData.lastUsed("previewOpen", true)
     property bool overviewOpen: false
+    property bool terminalOpen: false
+    property bool terminalLoaded: false
+    property real terminalHeight: 0
 
     readonly property string opScope: "window" + windowId
     readonly property var cutSet: {
@@ -61,6 +64,8 @@ FloatingWindow {
         return entries.length === 1 && !activePane.archiveActive ? entries[0] : null;
     }
     readonly property bool previewExpandable: preview.supports(previewTarget)
+    readonly property bool terminalShown: terminalOpen && terminalLoader.status === Loader.Ready
+    readonly property string terminalDirectory: activePane.virtualActive || activePane.archiveActive ? "" : currentPath
 
     Component.onDestruction: FileOpsService.forget(opScope)
 
@@ -148,6 +153,38 @@ FloatingWindow {
 
     function resizeSplit(fraction) {
         setSplitRatio(splitRatio + fraction);
+    }
+
+    function toggleTerminal() {
+        if (terminalOpen) {
+            closeTerminal();
+            return;
+        }
+        if (terminalHeight <= 0)
+            terminalHeight = content.height * FilesMetrics.terminalDefaultShare;
+        terminalOpen = true;
+        terminalLoaded = true;
+        terminalLoader.item?.open();
+    }
+
+    function closeTerminal() {
+        terminalOpen = false;
+        activePane.focusBody();
+    }
+
+    function resizeTerminal(delta) {
+        const most = content.height * FilesMetrics.terminalMaxShare;
+        terminalHeight = Math.max(FilesMetrics.terminalMinHeight, Math.min(most, terminalHeight + delta));
+    }
+
+    function pasteIntoTerminal(text) {
+        terminalLoader.item?.pasteUnsafe(text);
+    }
+
+    function followTerminal(path) {
+        if (path === currentPath || activePane.archiveActive)
+            return;
+        activePane.navigate(path);
     }
 
     function openPath(path, inNewTab) {
@@ -588,7 +625,7 @@ FloatingWindow {
                 readonly property real minimumWidth: topbar.minimumWidth + FilesMetrics.cardPadding * 2
 
                 anchors.top: parent.top
-                anchors.bottom: footer.top
+                anchors.bottom: window.terminalShown ? terminalLoader.top : footer.top
                 anchors.bottomMargin: Theme.groupedListGap
                 anchors.left: parent.left
                 anchors.right: previewDrawer.left
@@ -769,6 +806,47 @@ FloatingWindow {
                             window.tabManager.dropOnTab(window.tabManager.tabs.length - 1, drop);
                             window.closeOverview();
                         }
+                    }
+                }
+            }
+
+            Loader {
+                id: terminalLoader
+
+                anchors.left: parent.left
+                anchors.right: previewDrawer.left
+                anchors.bottom: footer.top
+                anchors.bottomMargin: Theme.groupedListGap
+                height: Math.min(window.terminalHeight, content.height * FilesMetrics.terminalMaxShare)
+                visible: window.terminalShown
+                active: window.terminalLoaded
+                source: Qt.resolvedUrl("TerminalPanel.qml")
+                onStatusChanged: {
+                    if (status === Loader.Error)
+                        window.terminalOpen = false;
+                }
+
+                Binding {
+                    target: terminalLoader.item
+                    property: "directory"
+                    value: window.terminalDirectory
+                    when: terminalLoader.status === Loader.Ready
+                }
+
+                Connections {
+                    target: terminalLoader.item
+                    ignoreUnknownSignals: true
+                    function onCloseRequested() {
+                        window.closeTerminal();
+                    }
+                    function onResized(delta) {
+                        window.resizeTerminal(delta);
+                    }
+                    function onDirectoryReported(path) {
+                        window.followTerminal(path);
+                    }
+                    function onUnsafePasteRequested(text) {
+                        window.dialogs.confirmTerminalPaste(text);
                     }
                 }
             }

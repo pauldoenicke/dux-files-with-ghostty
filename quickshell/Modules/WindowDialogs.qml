@@ -12,7 +12,7 @@ Item {
 
     property int propertiesRequest: 0
 
-    readonly property bool anyOpen: conflictDialog.visible || errorDialog.visible || archivePasswordDialog.visible || mainWindow.paneActions.trashDialogOpen || confirmLoader.open || openConfirmLoader.open || openWithLoader.open || executableLoader.open || trustLoader.open || unlockLoader.open || connectLoader.open || credentialLoader.open || propertiesLoader.open || appearanceLoader.open || shortcutsLoader.open || compressLoader.open || extractLoader.open || renameBookmarkLoader.open || emptyTrashLoader.open || clearRecentLoader.open || quitLoader.open || (extractPickerLoader.item?.visible ?? false) || (transferPickerLoader.item?.visible ?? false) || (badgePickerLoader.item?.visible ?? false)
+    readonly property bool anyOpen: conflictDialog.visible || errorDialog.visible || archivePasswordDialog.visible || mainWindow.paneActions.trashDialogOpen || confirmLoader.open || openConfirmLoader.open || openWithLoader.open || executableLoader.open || trustLoader.open || unlockLoader.open || connectLoader.open || credentialLoader.open || propertiesLoader.open || appearanceLoader.open || shortcutsLoader.open || compressLoader.open || extractLoader.open || renameBookmarkLoader.open || emptyTrashLoader.open || clearRecentLoader.open || quitLoader.open || pasteLoader.open || (extractPickerLoader.item?.visible ?? false) || (transferPickerLoader.item?.visible ?? false) || (badgePickerLoader.item?.visible ?? false)
 
     function dialog(loader) {
         loader.asynchronous = false;
@@ -105,6 +105,12 @@ Item {
     function confirmQuit() {
         const confirm = dialog(quitLoader);
         confirm.running = FileOpsService.activeCount;
+        confirm.open();
+    }
+
+    function confirmTerminalPaste(text) {
+        const confirm = dialog(pasteLoader);
+        confirm.pending = text;
         confirm.open();
     }
 
@@ -385,6 +391,22 @@ Item {
             message: running === 1 ? I18n.tr("The running operation will be stopped part way through.", "quit confirmation explanation for a single running file operation") : I18n.tr("%1 running operations will be stopped part way through.", "quit confirmation explanation for several running file operations").arg(running)
             confirmText: I18n.tr("Quit", "close behavior button group option to quit the app")
             onConfirmed: dialogs.mainWindow.closeRequested(true)
+        }
+    }
+
+    DialogLoader {
+        id: pasteLoader
+
+        ConfirmDialog {
+            property string pending: ""
+
+            title: I18n.tr("Paste text that can run commands?", "confirmation header before pasting multi-line or control text into the terminal panel")
+            message: I18n.tr("The text contains line breaks or control characters, so the shell may run it as soon as it is pasted.", "explanation in the terminal paste confirmation")
+            confirmText: I18n.tr("Paste", "context menu entry pasting the clipboard here")
+            onConfirmed: {
+                dialogs.mainWindow.pasteIntoTerminal(pending);
+                pending = "";
+            }
         }
     }
 

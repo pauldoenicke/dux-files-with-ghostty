@@ -29,6 +29,8 @@ all: build completions
 # which `dfiles qs` dlopens. With the default QTBASE=0, `dfiles qs` dlopens an installed libdux-qt-base.so.0
 # (next to dfiles or in the system library dirs, e.g. a dux-qt-base package).
 QTBASE ?= 0
+# TERMINAL=ON adds the integrated terminal to the dux-qt-base build; it needs zig to build libghostty-vt.
+TERMINAL ?= ON
 QTBASE_SRC ?= ../dux-qt-base
 QTBASE_BUILD ?= build/dux-qt-base
 QTBASE_LIB = $(QTBASE_BUILD)/src/libdux-qt-base.so.0
@@ -44,7 +46,7 @@ endif
 qtbase:
 	@test -f $(QTBASE_SRC)/CMakeLists.txt || { echo "dux-qt-base missing: run git submodule update --init"; exit 1; }
 	@test -f $(QTBASE_BUILD)/build.ninja || cmake -S $(QTBASE_SRC) -B $(QTBASE_BUILD) -GNinja -DCMAKE_BUILD_TYPE=Release \
-		-DDISTRIBUTOR=$(BINARY_NAME)-source -DGIT_REVISION=$$(git -C $(QTBASE_SRC) rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
+		-DDISTRIBUTOR=$(BINARY_NAME)-source -DTERMINAL=$(TERMINAL) -DGIT_REVISION=$$(git -C $(QTBASE_SRC) rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
 	cmake --build $(QTBASE_BUILD)
 	@mkdir -p $(QTBASE_EMBED_DIR)
 	@strip --strip-unneeded -o $(QTBASE_EMBED_DIR)/libdux-qt-base.so.0 $(QTBASE_LIB)

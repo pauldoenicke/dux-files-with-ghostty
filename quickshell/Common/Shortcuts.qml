@@ -325,10 +325,17 @@ Singleton {
         },
         {
             "id": "previewExpand",
-            "keys": ["F4"],
+            "keys": ["Shift+F4"],
             "group": "view",
             "scope": "window",
             "label": I18n.tr("Open the preview in a large view", "keyboard shortcut opening the preview overlay")
+        },
+        {
+            "id": "toggleTerminal",
+            "keys": ["F4"],
+            "group": "view",
+            "scope": "window",
+            "label": I18n.tr("Terminal panel", "keyboard shortcut showing or hiding the terminal below the files")
         },
         {
             "id": "previewStep",
